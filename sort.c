@@ -1,8 +1,8 @@
 #include "sort.h"
-#include "array_list.h"
 
 int compare_by_lines_count(const void* a, const void* b) {
-    const array_list_t *al1 = (const array_list_t *)a;
-    const array_list_t *al2 = (const array_list_t *)b;
-    return (al1->length - al2->length);
+    const index_entry_t* entry1 = (const index_entry_t*)a;
+    const index_entry_t* entry2 = (const index_entry_t*)b;
+    // Sortowanie rosnąco według liczby linii
+    return entry1->lines.length - entry2->lines.length;
 }

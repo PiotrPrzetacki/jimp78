@@ -1,37 +1,45 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include "index.h"
 
-void initialize_index(int strings_number, char **strings, index_t *index) {
+void initialize_index(index_t* index, int strings_number, char** strings) {
     index->strings_number = strings_number;
-    index->strings = strings;
-    index->lines = malloc(strings_number * sizeof(array_list_t));
-    for (int i = 0; i < strings_number; i++)
-        initialize_array_list(&(index->lines[i]), 16);
+    index->entries = malloc(strings_number * sizeof(index_entry_t));
+    for (int i = 0; i < strings_number; i++) {
+        index->entries[i].string = strings[i];
+        initialize_array_list(&index->entries[i].lines, 16);
+    }
 }
 
 void add_to_index(index_t* index, int i, int line) {
-    add_to_array_list(&(index->lines[i]), line);
+    add_to_array_list(&index->entries[i].lines, line);
 }
 
 void print_index(index_t* index) {
     for (int i = 0; i < index->strings_number; i++) {
-        printf("Slowo '%s' wystepuje w %d liniach: ", index->strings[i], index->lines[i].length);
-        for (int j = 0; j < index->lines[i].length; j++)
-            printf("%d%c", index->lines[i].number[j], (j < index->lines[i].length-1 ? ',' : '\n'));
-        if (index->lines[i].length == 0) printf("Brak wystapien\n");
+        printf("Slowo %s wystepuje w %d liniach: ", 
+               index->entries[i].string, index->entries[i].lines.length);
+        for (int j = 0; j < index->entries[i].lines.length; j++) {
+            printf("%d", index->entries[i].lines.number[j]);
+            if (j < index->entries[i].lines.length - 1) printf(", ");
+        }
+        if (index->entries[i].lines.length == 0) printf("Brak wystapien");
+        printf("\n");
     }
 }
 
-// Funkcja: szuka pełnych słów w linii (oddzielonych spacjami/znakami interpunkcji)
+// Funkcja szuka pełnych słów w linii oddzielonych spacjami/znakami interpunkcji
 int word_in_line(const char* word, const char* line) {
-    char temp[8192];
-    strncpy(temp, line, sizeof(temp)); temp[sizeof(temp)-1] = 0;
-    char *token = strtok(temp, " \t\r\n,.!?;:\"()[]{}<>");
-    while (token != NULL) {
-        if (strcmp(token, word) == 0) return 1;
-        token = strtok(NULL, " \t\r\n,.!?;:\"()[]{}<>");
+    if (!word || !*word) return 0;
+    size_t wlen = strlen(word);
+    const char *p = line;
+    while ((p = strstr(p, word)) != NULL) {
+        int before_ok = (p == line) || !(isalnum((unsigned char)p[-1]) || p[-1] == '_');
+        int after_ok  = (p[wlen] == '\0') || !(isalnum((unsigned char)p[wlen]) || p[wlen] == '_');
+        if (before_ok && after_ok) return 1;
+        p++;
     }
     return 0;
 }
